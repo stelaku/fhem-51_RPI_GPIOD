@@ -13,10 +13,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Generate controls file
-        uses: fhem/fhem-controls-actions@main
         with:
-          controls_file: controls_51_RPI_GPIOD.txt
+          fetch-depth: 0
+      - name: Generate controls file
+        uses: fhem/fhem-controls-actions@v4.0.3
+        with:
+          filename: controls_51_RPI_GPIOD.txt
       - name: Commit controls file
         run: |
           git config --local user.email "action@github.com"
