@@ -1,4 +1,4 @@
-# --- TEIL 1 / 12   ---
+# --- TEIL 1 / 12 ---
 ##############################################################################
 # $Id: 51_RPI_GPIOD.pm 1027 2026-12-06 19:50:00Z Stelaku_und_Google_KI $
 # 51_RPI_GPIOD.pm
@@ -9,7 +9,7 @@
 # define <name> RPI_GPIOD <Pin> [/dev/gpiochipX]
 # where <Pin> is one of RPi's BCM GPIO numbers
 #
-# This file is part of FHEM.
+# This module is not an official part of FHEM.
 #
 # FHEM is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -1265,3 +1265,4 @@ sub RPI_GPIOD_Attr(@) {
 =end html_DE
 
 =cut
+
