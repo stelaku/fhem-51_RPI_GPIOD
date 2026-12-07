@@ -1,0 +1,10 @@
+FHEM RPI_GPIOD last change:
+2026-12-06
+ - 51_RPI_GPIOD: (1.9.2) Reading 'Pinlevel' (high/low) fuer Kompatibilitaet zu 51_RPI_GPIO.pm hinzugefuegt
+ - 51_RPI_GPIOD: (1.9.1) ShutdownFn & SIGTERM-Handler ziehen Ausgaenge beim Stopp auf physisch LOW; restoreOnStartup [off|on|last]
+ - 51_RPI_GPIOD: (1.9.0) Anpassung an offizielle FHEM SVN Guidelines (Umbenennung von 99_ auf 51_RPI_GPIOD.pm)
+ - 51_RPI_GPIOD: (1.8.7) Schutz fuer benutzerdefinierte userReadings in der Reading-Whitelist ergaenzt
+ - 51_RPI_GPIOD: (1.8.0) Readings umbenannt in Dblclick, Longpress, Counter und Toggle
+ - 51_RPI_GPIOD: (1.7.0) Set-Befehl 'resetCounter' fuer Eingaenge hinzugefuegt
+ - 51_RPI_GPIOD: (1.6.0) FHEM Commandref-Dokumentation (html & html_DE) ergaenzt
+ - 51_RPI_GPIOD: (1.0.0) Initiale Version (GPIO CDEV v2 API mit v1 Fallback)
