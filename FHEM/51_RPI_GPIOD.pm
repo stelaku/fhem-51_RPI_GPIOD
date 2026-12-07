@@ -1265,4 +1265,3 @@ sub RPI_GPIOD_Attr(@) {
 =end html_DE
 
 =cut
-
