@@ -1,6 +1,6 @@
 # --- TEIL 1 / 12 ---
 ##############################################################################
-# $Id: 51_RPI_GPIOD.pm 1027 2026-12-06 19:50:00Z Stelaku_und_Google_KI $
+# $Id: 51_RPI_GPIOD.pm 1028 2026-12-08 16:18:00Z Stelaku_und_Google_KI $
 # 51_RPI_GPIOD.pm
 ##############################################################################
 # FHEM Module for Raspberry Pi 1-5 GPIO control via Linux Character Device
@@ -27,6 +27,8 @@
 
 # Changelog
 #
+# 1.9.3 - 2026-12-08 - Automatischer Fallback fuer pud_resistor (up/down/off) ueber
+#                      raspi-gpio/pinctrl/gpio auf aelteren Kerneln (z.B. Buster)
 # 1.9.2 - 2026-12-06 - Reading 'Pinlevel' high/low fuer Kompatibilitaet zu
 #                      51_RPI_GPIO.pm hinzugefuegt inkl. Whitelist & Commandref
 # 1.9.1 - 2026-12-06 - ShutdownFn & SIGTERM-Handler: Zieht alle Ausgaenge
@@ -86,7 +88,7 @@ use Fcntl;
 use Time::HiRes qw(gettimeofday);
 use SetExtensions;
 
-my $VERSION = "1.9.2";
+my $VERSION = "1.9.3";
 
 # Zentrale Standardwerte (Defaults) fuer Attribute
 use constant {
@@ -392,6 +394,8 @@ sub RPI_GPIOD_RequestV1($$$$$$$) {
         $hflags |= GPIOHANDLE_REQUEST_BIAS_PULL_DOWN;
     }
 
+    my $bias_rejected = 0;
+
     if ($dir eq "input" && $interrupt ne "none") {
         my $eflags = 0;
         $eflags = GPIOEVENT_REQUEST_RISING_EDGE  if ($interrupt eq "rising");
@@ -405,13 +409,14 @@ sub RPI_GPIOD_RequestV1($$$$$$$) {
             $hflags &= ~(GPIOHANDLE_REQUEST_BIAS_PULL_UP | GPIOHANDLE_REQUEST_BIAS_PULL_DOWN);
             $ev_req = pack("LLLa32l", $pin, $hflags, $eflags, $consumer, -1);
             $ret = ioctl($chip_fh, RPI_GPIOD_IoctlCmd(GPIO_GET_LINEEVENT_IOCTL), $ev_req);
+            $bias_rejected = 1 if ($ret);
         }
 
         if ($ret) {
             my $fd = unpack("l", substr($ev_req, 44, 4));
-            return ($fd, "v1_event", undef) if ($fd >= 0);
+            return ($fd, "v1_event", undef, $bias_rejected) if ($fd >= 0);
         }
-        return (-1, undef, "v1 GPIO_GET_LINEEVENT_IOCTL failed: $!");
+        return (-1, undef, "v1 GPIO_GET_LINEEVENT_IOCTL failed: $!", 0);
     } else {
         my @offsets = ($pin, (0) x 63);
         my $req = pack("L64", @offsets) .
@@ -429,13 +434,14 @@ sub RPI_GPIOD_RequestV1($$$$$$$) {
                    pack("a32", $consumer) .
                    pack("Ll", 1, -1);
             $ret = ioctl($chip_fh, RPI_GPIOD_IoctlCmd(GPIO_GET_LINEHANDLE_IOCTL), $req);
+            $bias_rejected = 1 if ($ret);
         }
 
         if ($ret) {
             my $fd = unpack("l", substr($req, -4, 4));
-            return ($fd, "v1_handle", undef) if ($fd >= 0);
+            return ($fd, "v1_handle", undef, $bias_rejected) if ($fd >= 0);
         }
-        return (-1, undef, "v1 GPIO_GET_LINEHANDLE_IOCTL failed: $!");
+        return (-1, undef, "v1 GPIO_GET_LINEHANDLE_IOCTL failed: $!", 0);
     }
 }
 
@@ -563,10 +569,11 @@ sub RPI_GPIOD_SetupLine($;$) {
         }
     }
 
-    my $consumer = substr("FHEM_$name", 0, 31);
+    my $consumer        = substr("FHEM_$name", 0, 31);
     my $use_sw_debounce = 0;
-    my $api_mode = "v2";
-    my $line_fd  = -1;
+    my $bias_rejected   = 0;
+    my $api_mode        = "v2";
+    my $line_fd         = -1;
 
     # 1. Versuch: v2 mit Kernel-Debounce
     my $req_struct = RPI_GPIOD_BuildV2Struct($pin, $consumer, $flags, ($dir eq "input") ? $debounce : 0);
@@ -586,7 +593,7 @@ sub RPI_GPIOD_SetupLine($;$) {
         $ret = ioctl($chip_fh, RPI_GPIOD_IoctlCmd(GPIO_V2_GET_LINE_IOCTL), $req_struct);
         if ($ret) {
             $use_sw_debounce = 1 if ($dir eq "input" && $debounce > 0);
-            Log3 $name, 3, "$name: Kernel rejected pud_resistor '$pud', opened without bias flag.";
+            $bias_rejected   = 1;
         }
     }
 # --- TEIL 7 / 12 ---
@@ -594,11 +601,13 @@ sub RPI_GPIOD_SetupLine($;$) {
         $line_fd = unpack("l", substr($req_struct, -4, 4));
     } else {
         # 4. Versuch: Linux GPIO CDEV v1 API Fallback
-        my ($v1_fd, $v1_mode, $v1_err) = RPI_GPIOD_RequestV1($chip_fh, $pin, $consumer, $dir, $active_low, $interrupt, $pud);
+        my ($v1_fd, $v1_mode, $v1_err, $v1_bias_rej) =
+            RPI_GPIOD_RequestV1($chip_fh, $pin, $consumer, $dir, $active_low, $interrupt, $pud);
         if ($v1_fd >= 0) {
             $line_fd         = $v1_fd;
             $api_mode        = $v1_mode;
             $use_sw_debounce = 1 if ($dir eq "input" && $debounce > 0);
+            $bias_rejected   = $v1_bias_rej;
         } else {
             close($chip_fh);
             my $err = "GPIO ioctl failed on $chip pin $pin ($v1_err)";
@@ -610,6 +619,22 @@ sub RPI_GPIOD_SetupLine($;$) {
     }
 
     close($chip_fh);
+
+    # Fallback fuer aeltere Kernel (z.B. Raspbian Buster), die Bias-Flags per ioctl ablehnen:
+    # Pull-Up / Pull-Down / Off direkt ueber raspi-gpio, pinctrl oder gpio (WiringPi) setzen
+    if ($dir eq "input" && ($bias_rejected || ($api_mode =~ /^v1/ && $pud eq "off"))) {
+        my $p_arg = ($pud eq "up") ? "pu" : (($pud eq "down") ? "pd" : "np");
+        if (-x "/usr/bin/raspi-gpio") {
+            system("/usr/bin/raspi-gpio", "set", $pin, "ip", $p_arg);
+        } elsif (-x "/usr/bin/pinctrl") {
+            system("/usr/bin/pinctrl", "set", $pin, "ip", $p_arg);
+        } elsif (-x "/usr/bin/gpio") {
+            my $w_arg = ($pud eq "up") ? "up" : (($pud eq "down") ? "down" : "tri");
+            system("/usr/bin/gpio", "-g", "mode", $pin, $w_arg);
+        } elsif ($bias_rejected) {
+            Log3 $name, 3, "$name: Kernel rejected pud_resistor '$pud' and no CLI fallback (raspi-gpio/pinctrl/gpio) found.";
+        }
+    }
 
     if ($line_fd < 0) {
         my $err = "Invalid line file descriptor returned: $line_fd";
@@ -702,7 +727,6 @@ sub RPI_GPIOD_SetupLine($;$) {
     RPI_GPIOD_UpdateAttrList($hash, $dir);
     return undef;
 }
-
 # --- TEIL 8 / 12 ---
 ###############################################################################
 # Zyklischer Poll-Timer
