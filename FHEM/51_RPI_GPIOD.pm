@@ -1,6 +1,6 @@
 # --- TEIL 1 / 12 ---
 ##############################################################################
-# $Id: 51_RPI_GPIOD.pm 1028 2026-12-08 16:18:00Z Stelaku_und_Google_KI $
+# $Id: 51_RPI_GPIOD.pm 1029 2026-12-09 15:45:00Z Stelaku_und_Google_KI $
 # 51_RPI_GPIOD.pm
 ##############################################################################
 # FHEM Module for Raspberry Pi 1-5 GPIO control via Linux Character Device
@@ -27,6 +27,9 @@
 
 # Changelog
 #
+# 1.9.4 - 2026-12-09 - Fix in ShutdownFn: Ausgaenge beim Beenden logisch auf
+#                      'off' schalten (beruecksichtigt active_low=yes -> HIGH,
+#                      statt Low-Active-Relais durch physisch LOW einzuschalten)
 # 1.9.3 - 2026-12-08 - Automatischer Fallback fuer pud_resistor (up/down/off) ueber
 #                      raspi-gpio/pinctrl/gpio auf aelteren Kerneln (z.B. Buster)
 # 1.9.2 - 2026-12-06 - Reading 'Pinlevel' high/low fuer Kompatibilitaet zu
@@ -88,7 +91,7 @@ use Fcntl;
 use Time::HiRes qw(gettimeofday);
 use SetExtensions;
 
-my $VERSION = "1.9.3";
+my $VERSION = "1.9.4";
 
 # Zentrale Standardwerte (Defaults) fuer Attribute
 use constant {
@@ -296,36 +299,38 @@ sub RPI_GPIOD_Undef($$) {
 
 sub RPI_GPIOD_Shutdown($) {
     my ($hash) = @_;
-    my $name = $hash->{NAME};
-    my $dir  = AttrVal($name, "direction", DEFAULT_DIRECTION);
-    my $pin  = $hash->{PIN};
+    my $name       = $hash->{NAME};
+    my $dir        = AttrVal($name, "direction", DEFAULT_DIRECTION);
+    my $active_low = AttrVal($name, "active_low", DEFAULT_ACTIVE_LOW);
+    my $pin        = $hash->{PIN};
 
-    # 1. Ueber das aktive Handle auf physisch LOW (0) schalten,
-    # ohne das Reading 'state' zu veraendern (fuer restoreOnStartup=last)
+    # 1. Ueber das aktive Handle logisch auf 'off' (0) schalten,
+    # ohne das Reading 'state' zu veraendern (fuer restoreOnStartup=last).
+    # Bei active_low=yes bedeutet logisch 'off' physisch HIGH (1)!
     if ($dir eq "output" && defined($hash->{LINE_FH}) && !IsDisabled($name)) {
-        my $active_low   = AttrVal($name, "active_low", DEFAULT_ACTIVE_LOW);
-        my $phys_low_bit = ($active_low eq "yes") ? 1 : 0;
-        my $fh           = $hash->{LINE_FH};
-        my $api_mode     = $hash->{API_MODE} // "v2";
+        my $fh       = $hash->{LINE_FH};
+        my $api_mode = $hash->{API_MODE} // "v2";
 
         if ($api_mode eq "v2") {
-            my $val_struct = pack("QQ", $phys_low_bit, 1);
+            my $val_struct = pack("QQ", 0, 1);
             ioctl($fh, RPI_GPIOD_IoctlCmd(GPIO_V2_LINE_SET_VALUES_IOCTL), $val_struct);
         } else {
-            my $val_struct = pack("C", $phys_low_bit) . ("\0" x 63);
+            my $val_struct = pack("C", 0) . ("\0" x 63);
             ioctl($fh, RPI_GPIOD_IoctlCmd(GPIOHANDLE_SET_LINE_VALUES_IOCTL), $val_struct);
         }
     }
 
     RPI_GPIOD_CloseLine($hash);
 
-    # 2. Pin nach Freigabe der cdev-Line dauerhaft auf OUTPUT LOW verriegeln,
-    # damit Hardware-Pull-Ups (z.B. GPIO 0-8, 15) ihn nicht auf HIGH ziehen
+    # 2. Pin nach Freigabe der cdev-Line im sicheren Ruhezustand (logisch 'off') halten:
+    # active_low=no  -> OUTPUT LOW  (dl)
+    # active_low=yes -> OUTPUT HIGH (dh), damit Low-Active-Relais ausgeschaltet bleiben!
     if ($dir eq "output" && !IsDisabled($name)) {
+        my $drive_level = ($active_low eq "yes") ? "dh" : "dl";
         if (-x "/usr/bin/pinctrl") {
-            system("/usr/bin/pinctrl", "set", $pin, "op", "dl");
+            system("/usr/bin/pinctrl", "set", $pin, "op", $drive_level);
         } elsif (-x "/usr/bin/raspi-gpio") {
-            system("/usr/bin/raspi-gpio", "set", $pin, "op", "dl");
+            system("/usr/bin/raspi-gpio", "set", $pin, "op", $drive_level);
         }
     }
 
