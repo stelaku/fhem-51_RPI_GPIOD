@@ -1,4 +1,6 @@
 FHEM RPI_GPIOD last change:
+2026-12-09
+ - 51_RPI_GPIOD: (1.9.4) Fix in ShutdownFn: Ausgaenge beim Beenden logisch auf 'off' schalten (beruecksichtigt active_low=yes -> HIGH)
 2026-12-08
  - 51_RPI_GPIOD: (1.9.3) Automatischer Fallback fuer pud_resistor (up/down/off) ueber raspi-gpio/pinctrl/gpio auf aelteren Kerneln (z.B. Buster)
 2026-12-06
@@ -8,5 +10,4 @@ FHEM RPI_GPIOD last change:
  - 51_RPI_GPIOD: (1.8.7) Schutz fuer benutzerdefinierte userReadings in der Reading-Whitelist ergaenzt
  - 51_RPI_GPIOD: (1.8.0) Readings umbenannt in Dblclick, Longpress, Counter und Toggle
  - 51_RPI_GPIOD: (1.7.0) Set-Befehl 'resetCounter' fuer Eingaenge hinzugefuegt
- - 51_RPI_GPIOD: (1.6.0) FHEM Commandref-Dokumentation (html & html_DE) ergaenzt
- - 51_RPI_GPIOD: (1.0.0) Initiale Version (GPIO CDEV v2 API mit v1 Fallback)
+ - 51_RPI_GPIOD: (1.6.0) FHEM Commandref-Dokumentation (html & html_DE) ergaenz
