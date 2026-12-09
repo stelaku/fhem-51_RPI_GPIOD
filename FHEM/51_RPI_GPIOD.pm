@@ -1189,14 +1189,13 @@ sub RPI_GPIOD_Attr(@) {
         <tr><td style="padding-right:16px; white-space:nowrap;"><code>on</code></td><td>Switches the output on on startup.</td></tr>
         <tr><td style="padding-right:16px; white-space:nowrap;"><code>last</code></td><td>Restores the last saved state.</td></tr>
       </table>
-      <i>Note: Upon FHEM shutdown/stop, all outputs are automatically driven to physical <code>LOW</code>.</i></li>
+      <i>Note: Upon FHEM shutdown/stop, all outputs are automatically switched to logical <code>off</code> (physical <code>LOW</code>, or <code>HIGH</code> when <code>active_low = yes</code>).</i></li>
     <li><a id="RPI_GPIOD-attr-disable"></a><code>disable</code> [0|1]<br>
       Disables the device (<code>1</code>), releases the GPIO line in the Linux kernel, and stops all internal timers (Standard: <code>0</code>).</li>
   </ul>
 </ul>
 
 =end html
-
 # --- TEIL 12 / 12 ---
 
 =begin html_DE
@@ -1285,7 +1284,7 @@ sub RPI_GPIOD_Attr(@) {
         <tr><td style="padding-right:16px; white-space:nowrap;"><code>on</code></td><td>Ausgang ist beim Start eingeschaltet.</td></tr>
         <tr><td style="padding-right:16px; white-space:nowrap;"><code>last</code></td><td>Stellt den letzten gespeicherten Zustand wieder her.</td></tr>
       </table>
-      <i>Hinweis: Beim Beenden von FHEM werden alle Ausg&auml;nge automatisch auf physisch <code>LOW</code> gezogen.</i></li>
+      <i>Hinweis: Beim Beenden von FHEM werden alle Ausg&auml;nge automatisch logisch auf <code>off</code> geschaltet (physisch <code>LOW</code> bzw. <code>HIGH</code> bei <code>active_low = yes</code>).</i></li>
     <li><a id="RPI_GPIOD-attr-disable"></a><code>disable</code> [0|1]<br>
       Deaktiviert das Ger&auml;t (<code>1</code>), gibt den GPIO-Pin im Linux-Kernel frei und stoppt alle internen Timer (Standard: <code>0</code>).</li>
   </ul>
@@ -1294,4 +1293,5 @@ sub RPI_GPIOD_Attr(@) {
 =end html_DE
 
 =cut
+
 
