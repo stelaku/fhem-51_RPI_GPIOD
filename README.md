@@ -9,7 +9,7 @@ Das Modul löst die veraltete, ab neueren Linux-Kerneln nicht mehr verfügbare `
 * **FHEMWiki – Modulseite:** [RPI_GPIOD](https://wiki.fhem.de/wiki/RPI_GPIOD)
 * **FHEMWiki – Grundlagen & Modulvergleich:** [Raspberry Pi: GPIOs schalten](https://wiki.fhem.de/wiki/Raspberry_Pi:_GPIOs_schalten)
 * **FHEMWiki – Vorgängermodul (sysfs):** [RPI_GPIO](https://wiki.fhem.de/wiki/RPI_GPIO)
-* **FHEM-Forum:** [Support- und Diskussionsthread im Bereich Einplatinencomputer](https://forum.fhem.de/index.php?topic=146071.msg1373092#msg1373092)
+* **FHEM-Forum:** [Support- und Diskussionsthread im Bereich Einplatinencomputer](https://forum.fhem.de/index.php?msg=1372759)
 
 
 ## Funktionsumfang
