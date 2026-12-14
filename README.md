@@ -6,8 +6,11 @@ Das Modul löst die veraltete, ab neueren Linux-Kerneln nicht mehr verfügbare `
 
 ## Dokumentation & Support
 
-* **FHEMWiki:** [RPI_GPIOD: Steuerung der GPIOs ab Debian Bookworm / Trixie](https:// wiki.fhem.de/wiki/RPI_GPIOD)
-* **FHEM-Forum:** Support- und Diskussionsthread im Bereich *Einplatinencomputer* auf `forum.fhem.de`
+* **FHEMWiki – Modulseite:** [RPI_GPIOD](https://wiki.fhem.de/wiki/RPI_GPIOD)
+* **FHEMWiki – Grundlagen & Modulvergleich:** [Raspberry Pi: GPIOs schalten](https://wiki.fhem.de/wiki/Raspberry_Pi:_GPIOs_schalten)
+* **FHEMWiki – Vorgängermodul (sysfs):** [RPI_GPIO](https://wiki.fhem.de/wiki/RPI_GPIO)
+* **FHEM-Forum:** [Support- und Diskussionsthread im Bereich Einplatinencomputer](https://forum.fhem.de/index.php?topic=146071.msg1373092#msg1373092)
+
 
 ## Funktionsumfang
 
@@ -28,31 +31,37 @@ Das Modul löst die veraltete, ab neueren Linux-Kerneln nicht mehr verfügbare `
 
 Der Systembenutzer `fhem` muss Mitglied der Gruppe `gpio` sein (auf Raspberry Pi OS meist bereits standardmäßig eingerichtet):
 
-~~~bash
+```bash
 sudo usermod -aG gpio fhem
-~~~
+```
 
-Anschließend ist einmalig ein Neustart von FHEM bzw. des Systems erforderlich.
-
+Anschließend ist einmalig ein Neustart FHEM bzw. des Systems erforderlich.
 
 ## Installation & Update in FHEM
+
 Füge das Repository einmalig über die FHEM-Kommandozeile hinzu, lade das Modul herunter und starte FHEM anschließend neu:
 
 **1. Quelle einmalig hinzufügen:**
 
-    update add https://raw.githubusercontent.com/stelaku/fhem-51_RPI_GPIOD/main/controls_51_RPI_GPIOD.txt
+```text
+update add https://raw.githubusercontent.com/stelaku/fhem-51_RPI_GPIOD/main/controls_51_RPI_GPIOD.txt
+```
 
 **2. Modul herunterladen / aktualisieren:**
 
-    update all https://raw.githubusercontent.com/stelaku/fhem-51_RPI_GPIOD/main/controls_51_RPI_GPIOD.txt
+```text
+update all https://raw.githubusercontent.com/stelaku/fhem-51_RPI_GPIOD/main/controls_51_RPI_GPIOD.txt
+```
 
 **3. Anschließend FHEM einmal neu starten:**
 
-    shutdown restart
+```text
+shutdown restart
+```
 
 ## Schnellstart / Beispiele
 
-~~~bash
+```text
 # Taster an BCM GPIO 17 mit internem Pull-Up gegen GND
 define Taster_Wohnzimmer RPI_GPIOD 17
 attr Taster_Wohnzimmer pud_resistor up
@@ -65,4 +74,4 @@ define Relais_Licht RPI_GPIOD 22
 attr Relais_Licht direction output
 attr Relais_Licht active_low yes
 attr Relais_Licht restoreOnStartup off
-~~~
+```
