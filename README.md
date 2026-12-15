@@ -35,7 +35,7 @@ Der Systembenutzer `fhem` muss Mitglied der Gruppe `gpio` sein (auf Raspberry Pi
 sudo usermod -aG gpio fhem
 ```
 
-Anschließend ist einmalig ein Neustart FHEM bzw. des Systems erforderlich.
+Anschließend ist einmalig ein Neustart von FHEM bzw. des Systems erforderlich.
 
 ## Installation & Update in FHEM
 
